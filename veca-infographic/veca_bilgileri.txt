@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Veca Bilinci ve Kodları - İnteraktif E-Kitap</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #050505;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="bookCanvas"></canvas>
+
+<script>
+/**
+ * VECA BİLİNCİ İNTERAKTİF E-KİTAP MOTORU
+ * Tasarım: Sibernetik/Ezoterik Arayüz
+ */
+
+const canvas = document.getElementById('bookCanvas');
+const ctx = canvas.getContext('2d');
+
+let width, height;
+let currentPage = 0;
+let mouseX = 0, mouseY = 0;
+let particles = [];
+
+// --- VERİ TABANI (KİTAP İÇERİĞİ) ---
+// Metinden derlenen veriler infografik formatında buraya işlendi.
+const pages = [
+    {
+        type: "cover",
+        title: "VECA BİLİNCİ",
+        subtitle: "Kodlar, Semboller ve Işık Teknolojileri",
+        footer: "Başlamak için Tıklayın"
+    },
+    {
+        type: "infographic",
+        title: "1. Sembollerin Doğası",
+        layout: "center-focus",
+        items: [
+            { text: "Semboller Canlıdır", desc: "Sadece çizim değil, bilinç akışının bir parçasıdır.", x: 0.5, y: 0.3 },
+            { text: "Matematiksel Niyet", desc: "Yaratılışın niyet modelini taşıyan formüllerdir.", x: 0.2, y: 0.6 },
+            { text: "Işık Teknolojisi", desc: "Semboller Tanrı'nın ışık, ses ve renk dilidir.", x: 0.8, y: 0.6 },
+            { text: "Etkileşim", desc: "Biz onlarla konuştuğumuzda, onlar da bize yanıt verir.", x: 0.5, y: 0.8 }
+        ]
+    },
+    {
+        type: "infographic",
+        title: "2. Veca Kodlarının İşlevleri",
+        layout: "list",
+        items: [
+            { title: "DNA Aktivasyonu", text: "Gezegendeki en hızlı ve orijinal Kristos DNA aktivasyon programıdır." },
+            { title: "Radyal Beden Şifası", text: "Hova bedenlerini saran enerji kapsüllerindeki (Radyal Beden) kilitleri açar." },
+            { title: "Blokaj Temizliği", text: "Miasmaları, karmik kalıpları ve J-Mühürlerini (Jehovian Seals) temizler." },
+            { title: "Zaman Köprüsü", text: "15 Boyutlu Zaman Matrisi içinde boyutlar arası köprü kurar." }
+        ]
+    },
+    {
+        type: "symbol-view",
+        title: "3. Yüksek Veca Kodları",
+        symbolType: "bi-veca",
+        description: "Bİ-VECA (Mu A' va): Yoğunluk 4. İki zaman sürekliliğini bağlar. Sağ Ayak Parmak Ucuna yerleştirilir."
+    },
+    {
+        type: "infographic",
+        title: "4. Kod Kategorileri",
+        layout: "hierarchy",
+        items: [
+            { lvl: 1, text: "YUNASAI (Kaynak)", color: "#FFF" },
+            { lvl: 2, text: "IMMANUYANA (Kozmik)", color: "#D4AF37" },
+            { lvl: 3, text: "IMMANUEL (Evrensel - Yüksek Veca)", color: "#9B59B6" },
+            { lvl: 4, text: "IMMANU (Galaktik - Orta Veca)", color: "#3498DB" },
+            { lvl: 5, text: "MANU (Gezegensel - Düşük Veca)", color: "#2ECC71" }
+        ]
+    },
+    {
+        type: "infographic",
+        title: "5. Uygulama Yöntemleri",
+        layout: "cards",
+        items: [
+            { head: "Optik İndüksiyon", body: "Koda bak, gözleri şaşı yap (çift görüş), epifiz bezine gönder." },
+            { head: "Doğrudan İndüksiyon", body: "Sembolü cilde değdir, D12 gümüş ışığını içinden geçir." },
+            { head: "Sesle Aktivasyon", body: "Her kodun 'Psonn' (Ses İmzası) tonunu söyle." }
+        ]
+    }
+];
+
+// --- AYARLAR ---
+function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// --- ARKA PLAN EFEKTLERİ (PARÇACIK SİSTEMİ) ---
+class Particle {
+    constructor() {
+        this.reset();
+    }
+    reset() {
+        this.x = Math.random() * width;
+        this.y = Math.random() * height;
+        this.vx = (Math.random() - 0.5) * 0.5;
+        this.vy = (Math.random() - 0.5) * 0.5;
+        this.size = Math.random() * 2;
+        this.alpha = Math.random() * 0.5;
+    }
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        if (this.x < 0 || this.x > width || this.y < 0 || this.y > height) this.reset();
+    }
+    draw() {
+        ctx.fillStyle = `rgba(100, 200, 255, ${this.alpha})`;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+for(let i=0; i<100; i++) particles.push(new Particle());
+
+// --- ÇİZİM FONKSİYONLARI ---
+
+function drawGlowText(text, x, y, size, color, align = "center") {
+    ctx.font = `bold ${size}px 'Segoe UI'`;
+    ctx.textAlign = align;
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = color;
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+    ctx.shadowBlur = 0; // Reset
+}
+
+function drawButton(text, x, y, w, h, active) {
+    ctx.strokeStyle = active ? "#00FFDD" : "#555";
+    ctx.lineWidth = 2;
+    ctx.fillStyle = active ? "rgba(0, 255, 221, 0.1)" : "rgba(0,0,0,0.5)";
+    
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    drawGlowText(text, x + w/2, y + h/1.6, 16, active ? "#FFF" : "#888");
+    
+    // Basit vuruş alanı kontrolü (tıklama için)
+    return {x, y, w, h};
+}
+
+// Özel Sembol Çizici (Vesica Piscis / Bi-Veca)
+function drawBiVeca(cx, cy, scale) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = "#FFD700"; // Altın
+    ctx.lineWidth = 3;
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = "#FFD700";
+
+    // Üst Daire
+    ctx.beginPath();
+    ctx.arc(0, -scale/2, scale, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Alt Daire
+    ctx.strokeStyle = "#A020F0"; // Mor
+    ctx.shadowColor = "#A020F0";
+    ctx.beginPath();
+    ctx.arc(0, scale/2, scale, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Merkez Göz (Vesica)
+    ctx.strokeStyle = "#00FF00"; // Yeşil
+    ctx.shadowColor = "#00FF00";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, scale/2, scale/4, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    
+    // Merkez Sembol (A)
+    ctx.fillStyle = "#FFF";
+    ctx.font = `${scale/2}px serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("A", 0, 0);
+
+    ctx.restore();
+}
+
+// --- SAYFA TİPLERİ ---
+
+function renderCover(page) {
+    drawGlowText(page.title, width/2, height/2 - 50, 60, "#00FFDD");
+    drawGlowText(page.subtitle, width/2, height/2 + 20, 24, "#AAF");
+    
+    ctx.fillStyle = "rgba(255,255,255, " + (0.5 + Math.sin(Date.now()/500)*0.5) + ")";
+    ctx.font = "16px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(page.footer, width/2, height - 100);
+}
+
+function renderInfographic(page) {
+    drawGlowText(page.title, width/2, 80, 36, "#FFF");
+
+    if (page.layout === "center-focus") {
+        // Merkezde bir daire, etrafında maddeler
+        ctx.beginPath();
+        ctx.arc(width/2, height/2, 50, 0, Math.PI*2);
+        ctx.strokeStyle = "#00FFDD";
+        ctx.stroke();
+        
+        page.items.forEach(item => {
+            let tx = item.x * width;
+            let ty = item.y * height;
+            
+            // Çizgi çek
+            ctx.beginPath();
+            ctx.moveTo(width/2, height/2);
+            ctx.lineTo(tx, ty);
+            ctx.strokeStyle = "rgba(255,255,255,0.2)";
+            ctx.stroke();
+
+            // Kutucuk
+            ctx.fillStyle = "rgba(20,20,30,0.8)";
+            ctx.fillRect(tx - 100, ty - 30, 200, 60);
+            ctx.strokeStyle = "#00FFDD";
+            ctx.strokeRect(tx - 100, ty - 30, 200, 60);
+            
+            drawGlowText(item.text, tx, ty - 5, 16, "#FFF");
+            ctx.font = "12px sans-serif";
+            ctx.fillStyle = "#AAA";
+            ctx.fillText(item.desc, tx, ty + 15);
+        });
+    }
+    else if (page.layout === "list") {
+        let startY = 150;
+        page.items.forEach((item, index) => {
+            let y = startY + index * 90;
+            
+            ctx.fillStyle = "rgba(30,30,40,0.8)";
+            ctx.fillRect(width/2 - 300, y, 600, 70);
+            ctx.strokeStyle = "#9B59B6"; // Mor tema
+            ctx.lineWidth = 1;
+            ctx.strokeRect(width/2 - 300, y, 600, 70);
+
+            // Numara
+            drawGlowText((index+1).toString(), width/2 - 270, y + 45, 30, "#9B59B6");
+            
+            // Başlık ve metin
+            ctx.textAlign = "left";
+            ctx.font = "bold 18px sans-serif";
+            ctx.fillStyle = "#FFF";
+            ctx.fillText(item.title, width/2 - 230, y + 25);
+            
+            ctx.font = "14px sans-serif";
+            ctx.fillStyle = "#CCC";
+            ctx.fillText(item.text, width/2 - 230, y + 50);
+        });
+    }
+    else if (page.layout === "hierarchy") {
+        // Piramit yapısı
+        let startY = 150;
+        page.items.forEach((item, index) => {
+            let w = 200 + index * 100;
+            let h = 50;
+            let x = (width - w) / 2;
+            let y = startY + index * 70;
+
+            ctx.fillStyle = item.color;
+            ctx.globalAlpha = 0.2;
+            ctx.fillRect(x, y, w, h);
+            ctx.globalAlpha = 1.0;
+            ctx.strokeStyle = item.color;
+            ctx.strokeRect(x, y, w, h);
+
+            drawGlowText(item.text, width/2, y + 32, 16, "#FFF");
+        });
+    }
+    else if (page.layout === "cards") {
+        let cardW = 250;
+        let gap = 50;
+        let totalW = (cardW * 3) + (gap * 2);
+        let startX = (width - totalW) / 2;
+
+        page.items.forEach((item, i) => {
+            let x = startX + i * (cardW + gap);
+            let y = height/2 - 100;
+            
+            ctx.fillStyle = "rgba(10,50,50,0.5)";
+            ctx.fillRect(x, y, cardW, 300);
+            ctx.strokeStyle = "#00FFDD";
+            ctx.strokeRect(x, y, cardW, 300);
+
+            drawGlowText(item.head, x + cardW/2, y + 50, 20, "#00FFDD");
+            
+            ctx.font = "14px sans-serif";
+            ctx.fillStyle = "#EEE";
+            ctx.textAlign = "center";
+            // Metni sarma (basit)
+            let words = item.body.split(" ");
+            let line = "";
+            let ly = y + 100;
+            for(let n = 0; n < words.length; n++) {
+                let testLine = line + words[n] + " ";
+                let metrics = ctx.measureText(testLine);
+                if (metrics.width > cardW - 20 && n > 0) {
+                    ctx.fillText(line, x + cardW/2, ly);
+                    line = words[n] + " ";
+                    ly += 20;
+                } else {
+                    line = testLine;
+                }
+            }
+            ctx.fillText(line, x + cardW/2, ly);
+        });
+    }
+}
+
+function renderSymbolView(page) {
+    drawGlowText(page.title, width/2, 60, 30, "#FFF");
+    
+    if(page.symbolType === "bi-veca") {
+        drawBiVeca(width/2, height/2 - 50, 100);
+    }
+    
+    ctx.font = "18px sans-serif";
+    ctx.fillStyle = "#FFD700";
+    ctx.textAlign = "center";
+    ctx.fillText(page.description, width/2, height - 150);
+}
+
+// --- ANA DÖNGÜ ---
+
+function animate() {
+    ctx.clearRect(0, 0, width, height);
+
+    // 1. Arka Planı Çiz
+    particles.forEach(p => { p.update(); p.draw(); });
+
+    // 2. Sayfa İçeriğini Çiz
+    const page = pages[currentPage];
+    if (page.type === "cover") renderCover(page);
+    else if (page.type === "infographic") renderInfographic(page);
+    else if (page.type === "symbol-view") renderSymbolView(page);
+
+    // 3. Navigasyon (Kapak hariç)
+    if (currentPage > 0) {
+        // Geri
+        drawButton("< Geri", 50, height - 80, 100, 40, true);
+        // İleri (Son sayfa değilse)
+        if (currentPage < pages.length - 1) {
+            drawButton("İleri >", width - 150, height - 80, 100, 40, true);
+        }
+        
+        // Sayfa No
+        ctx.fillStyle = "#555";
+        ctx.fillText(`${currentPage} / ${pages.length - 1}`, width/2, height - 40);
+    }
+
+    requestAnimationFrame(animate);
+}
+
+// --- ETKİLEŞİM ---
+canvas.addEventListener('mousemove', e => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+});
+
+canvas.addEventListener('click', e => {
+    const x = e.clientX;
+    const y = e.clientY;
+
+    if (currentPage === 0) {
+        // Kapakta herhangi bir yere tıklayınca başla
+        currentPage = 1;
+    } else {
+        // Buton kontrolü
+        // Geri Butonu
+        if
