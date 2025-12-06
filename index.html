@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Veca Bilinci ve Kodları - İnteraktif E-Kitap</title>
+    <meta name="description" content="Veca Bilinci: Kodlar, Semboller ve Işık Teknolojileri - İnteraktif bir keşif yolculuğu">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <canvas id="backgroundCanvas"></canvas>
+    
+    <div class="book-container">
+        <div id="pageContent" class="page-content"></div>
+        
+        <div class="navigation" id="navigation">
+            <button id="prevBtn" class="nav-button prev-button">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M15 18l-6-6 6-6"/>
+                </svg>
+                <span>Geri</span>
+            </button>
+            
+            <div class="page-indicator">
+                <span id="currentPageNum">0</span>
+                <span class="separator">/</span>
+                <span id="totalPages">0</span>
+            </div>
+            
+            <button id="nextBtn" class="nav-button next-button">
+                <span>İleri</span>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 18l6-6-6-6"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
